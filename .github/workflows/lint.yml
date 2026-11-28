@@ -28,4 +28,4 @@ jobs:
       - name: Run ShellCheck
         run: |
           shopt -s globstar
-          shellcheck **/*.sh
+          shellcheck -- **/*.sh
