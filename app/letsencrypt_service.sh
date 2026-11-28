@@ -3,6 +3,8 @@
 # shellcheck source=app/functions.sh
 source /app/functions.sh
 
+load_acme_ca_uri
+
 CERTS_UPDATE_INTERVAL="${CERTS_UPDATE_INTERVAL:-3600}"
 ACME_CA_URI="${ACME_CA_URI:-"https://acme-v02.api.letsencrypt.org/directory"}"
 ACME_CA_TEST_URI="https://acme-staging-v02.api.letsencrypt.org/directory"
@@ -166,14 +168,28 @@ function update_cert {
     local hosts_var
     hosts_var="$(get_hosts_array_var "${cid}")" || return 1
     local -n hosts_array="${hosts_var}"
+
+    local eligible_hosts=()
+    for domain in "${hosts_array[@]}"; do
+        if [[ ${domain} == *.local ]] || [[ ${domain} == *.onion ]] || [[ ${domain} == *.lan ]]; then
+            echo "Skipping update_cert for: ${domain}"
+        else
+            echo "Running update_cert for: ${domain}"
+            eligible_hosts+=("${domain}")
+        fi
+    done
+    hosts_array=("${eligible_hosts[@]}")
+    if [[ ${#hosts_array[@]} -eq 0 ]]; then
+        echo "No ACME-eligible domains for container ${cid}"
+        return
+    fi
+
     # First domain will be our base domain
     local base_domain="${hosts_array[0]}"
-
     local wildcard_certificate='false'
     if [[ "${base_domain:0:2}" == "*." ]]; then
         wildcard_certificate='true'
     fi
-
     local should_restart_container='false'
 
     # Base CLI parameters array, used for both --register-account and --issue
@@ -315,6 +331,11 @@ function update_cert {
             unset accountemail
         fi
     fi
+
+    if [[ "${accountemail}" == "<no value>" ]]; then
+        unset accountemail
+    fi
+
     if [[ -n "${accountemail// }" ]]; then
         # If we got an email, use it with the corresponding config home
         config_home="/etc/acme.sh/${accountemail}"
@@ -604,6 +625,8 @@ function update_certs {
             for cid in "${ACME_STANDALONE_CERTS[@]}"; do
                 local hosts_var
                 hosts_var="$(get_hosts_array_var "${cid}")" || continue
+                # This is an array nameref, not a scalar assignment.
+                # shellcheck disable=SC2178
                 local -n hosts_array="${hosts_var}"
                 
                 local -n acme_challenge="ACME_${cid}_CHALLENGE"

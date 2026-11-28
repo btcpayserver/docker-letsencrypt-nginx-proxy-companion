@@ -5,6 +5,8 @@ set -u
 # shellcheck source=app/functions.sh
 source /app/functions.sh
 
+load_acme_ca_uri
+
 function print_version {
     if [[ -n "${COMPANION_VERSION:-}" ]]; then
         echo "Info: running acme-companion version ${COMPANION_VERSION}"
