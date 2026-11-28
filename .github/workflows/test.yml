@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - master
     paths-ignore:
       - "docs/**"
       - "*.md"
@@ -40,6 +40,9 @@ jobs:
 
       - name: Get acme.sh Version
         run: docker run --rm "$IMAGE" acme.sh --version
+
+      - name: BTCPay compatibility regressions
+        run: docker run --rm --network none --entrypoint /bin/bash -v "$PWD/test/btcpay-compatibility.sh:/test-btcpay.sh:ro" "$IMAGE" /test-btcpay.sh
 
       - name: List Docker Images
         run: docker images

@@ -171,16 +171,16 @@ function update_cert {
 
     local eligible_hosts=()
     for domain in "${hosts_array[@]}"; do
-        if [[ $domain == *.local ]] || [[ $domain == *.onion ]] || [[ $domain == *.lan ]]; then
+        if [[ ${domain} == *.local ]] || [[ ${domain} == *.onion ]] || [[ ${domain} == *.lan ]]; then
             echo "Skipping update_cert for: ${domain}"
         else
             echo "Running update_cert for: ${domain}"
-            eligible_hosts+=("$domain")
+            eligible_hosts+=("${domain}")
         fi
     done
     hosts_array=("${eligible_hosts[@]}")
     if [[ ${#hosts_array[@]} -eq 0 ]]; then
-        echo "No ACME-eligible domains for container $cid"
+        echo "No ACME-eligible domains for container ${cid}"
         return
     fi
 
@@ -332,7 +332,7 @@ function update_cert {
         fi
     fi
 
-    if ! [[ -z "$accountemail" ]] && [[ "$accountemail" == "<no value>" ]]; then
+    if [[ "${accountemail}" == "<no value>" ]]; then
         unset accountemail
     fi
 
@@ -625,6 +625,8 @@ function update_certs {
             for cid in "${ACME_STANDALONE_CERTS[@]}"; do
                 local hosts_var
                 hosts_var="$(get_hosts_array_var "${cid}")" || continue
+                # This is an array nameref, not a scalar assignment.
+                # shellcheck disable=SC2178
                 local -n hosts_array="${hosts_var}"
                 
                 local -n acme_challenge="ACME_${cid}_CHALLENGE"
