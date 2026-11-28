@@ -6,15 +6,9 @@ permissions:
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 0 * * 1"
   push:
-    branches:
-      - main
-      - dev
-      - stable
     tags:
-      - "v*.*.*"
+      - "v*"
     paths:
       - ".dockerignore"
       - ".github/workflows/build-publish.yml"
@@ -26,7 +20,7 @@ jobs:
   multiarch-build:
     name: Multiarch Docker image
     runs-on: ubuntu-latest
-    if: (github.event_name == 'schedule' && github.repository == 'nginx-proxy/acme-companion') || (github.event_name != 'schedule')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -42,9 +36,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: |
-            ghcr.io/nginx-proxy/acme-companion
-            nginxproxy/acme-companion
-            jrcs/letsencrypt-nginx-proxy-companion
+            btcpayserver/letsencrypt-nginx-proxy-companion
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
